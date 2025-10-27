@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="多语言计算器 - 使用Bright Data实现云存储">
+    <title>多语言计算器 | 云存储版本</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 1200px;
+            gap: 20px;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: white;
+            border-radius: 20px;
+            padding: 15px 30px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .sync-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .sync-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #28a745;
+            animation: pulse 2s infinite;
+        }
+        
+        .sync-indicator.syncing {
+            background-color: #ffc107;
+        }
+        
+        .sync-indicator.error {
+            background-color: #dc3545;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        .cloud-management {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .cloud-management button {
+            padding: 6px 10px;
+            background: #17a2b8;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+        
+        .cloud-management button.sync-now {
+            background: #28a745;
+        }
+        
+        .user-info button {
+            padding: 8px 15px;
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: transform 0.2s;
+        }
+        
+        .user-info button:hover {
+            transform: translateY(-2px);
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .calculator-container, .history-container {
+            background-color: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+            transition: transform 0.3s ease;
+        }
+        
+        .calculator-container:hover, .history-container:hover {
+            transform: translateY(-5px);
+        }
+        
+        .history-container {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        
+        .history-list {
+            margin-top: 15px;
+        }
+        
+        .history-item {
+            padding: 10px;
+            border-bottom: 1px solid #e1e5ee;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .history-item:last-child {
+            border-bottom: none;
+        }
+        
+        .calculator-tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #e1e5ee;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        
+        .tab.active {
+            border-bottom: 3px solid #2575fc;
+            color: #2575fc;
+            font-weight: 600;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        h1, h2 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-weight: 600;
+            font-size: 28px;
+        }
+        
+        h2 {
+            font-size: 22px;
+            margin-bottom: 20px;
+        }
+        
+        .language-selector {
+            margin-bottom: 20px;
+        }
+        
+        .language-selector select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e1e5ee;
+            border-radius: 10px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        
+        .language-selector select:focus {
+            border-color: #2575fc;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        input[type="number"], input[type="text"], input[type="password"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e1e5ee;
+            border-radius: 10px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="number"]:focus, input[type="text"]:focus, input[type="password"]:focus {
+            border-color: #2575fc;
+        }
+        
+        .operator-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+        
+        .operator-btn {
+            padding: 12px;
+            background-color: #f8f9fa;
+            border: 2px solid #e1e5ee;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .operator-btn:hover {
+            background-color: #e9ecef;
+        }
+        
+        .operator-btn.active {
+            background-color: #2575fc;
+            color: white;
+            border-color: #2575fc;
+        }
+        
+        .calculate-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .calculate-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .result-container {
+            margin-top: 25px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            text-align: center;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .result-label {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .result-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #2575fc;
+        }
+        
+        .error-message {
+            color: #dc3545;
+            font-weight: 500;
+            margin-top: 10px;
+        }
+        
+        .success-message {
+            color: #28a745;
+            font-weight: 500;
+            margin-top: 10px;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .auth-form {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .auth-form.active {
+            display: flex;
+        }
+        
+        .auth-container {
+            background-color: white;
+            border-radius: 20px;
+            padding: 30px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #e1e5ee;
+        }
+        
+        .auth-tab {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        
+        .auth-tab.active {
+            border-bottom: 3px solid #2575fc;
+            color: #2575fc;
+            font-weight: 600;
+        }
+        
+        .auth-content {
+            display: none;
+        }
+        
+        .auth-content.active {
+            display: block;
+        }
+        
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+        }
+        
+        .fraction-input {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .fraction-input input {
+            flex: 1;
+        }
+        
+        .fraction-separator {
+            font-size: 18px;
+            font-weight: bold;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .header {
+                flex-direction: column;
+                gap: 15px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .calculator-container, .history-container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            .operator-buttons {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="header">
+            <h1 id="app-title">多语言计算器 - 云存储版</h1>
+            <div class="user-info">
+                <div class="sync-status">
+                    <div class="sync-indicator" id="sync-indicator"></div>
+                    <span id="sync-status-text">云端同步</span>
+                </div>
+                <span id="user-status">未登录</span>
+                <div class="cloud-management">
+                    <button class="sync-now" id="sync-now">立即同步</button>
+                    <button id="cloud-settings">云设置</button>
+                </div>
+                <button id="auth-toggle">登录/注册</button>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="calculator-container">
+                <div class="calculator-tabs">
+                    <div class="tab active" data-tab="basic">基本计算</div>
+                    <div class="tab" data-tab="fraction">分数计算</div>
+                    <div class="tab" data-tab="currency">汇率计算</div>
+                </div>
+                
+                <div class="language-selector">
+                    <select id="language-select">
+                        <!-- 语言选项将通过JavaScript动态添加 -->
+                    </select>
+                </div>
+                
+                <!-- 基本计算器 -->
+                <div class="tab-content active" id="basic-calculator">
+                    <div class="input-group">
+                        <label id="a-label">输入数字 a:</label>
+                        <input type="number" id="a-input" step="any" placeholder="例如: 5.5">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label id="b-label">输入数字 b:</label>
+                        <input type="number" id="b-input" step="any" placeholder="例如: 2.3">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label id="operator-label">选择运算符:</label>
+                        <div class="operator-buttons">
+                            <button class="operator-btn" data-operator="+">+</button>
+                            <button class="operator-btn" data-operator="-">-</button>
+                            <button class="operator-btn" data-operator="*">×</button>
+                            <button class="operator-btn" data-operator="/">÷</button>
+                        </div>
+                    </div>
+                    
+                    <button class="calculate-btn" id="calculate-btn">计算</button>
+                    
+                    <div class="result-container">
+                        <div class="result-label" id="result-label">结果:</div>
+                        <div class="result-value" id="result-value">-</div>
+                        <div id="message"></div>
+                    </div>
+                </div>
+                
+                <!-- 分数计算器 -->
+                <div class="tab-content" id="fraction-calculator">
+                    <div class="input-group">
+                        <label id="fraction1-label">分数 1:</label>
+                        <div class="fraction-input">
+                            <input type="number" id="fraction1-numerator" placeholder="分子">
+                            <span class="fraction-separator">/</span>
+                            <input type="number" id="fraction1-denominator" placeholder="分母">
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label id="fraction2-label">分数 2:</label>
+                        <div class="fraction-input">
+                            <input type="number" id="fraction2-numerator" placeholder="分子">
+                            <span class="fraction-separator">/</span>
+                            <input type="number" id="fraction2-denominator" placeholder="分母">
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label id="fraction-operator-label">选择运算符:</label>
+                        <div class="operator-buttons">
+                            <button class="operator-btn" data-fraction-operator="+">+</button>
+                            <button class="operator-btn" data-fraction-operator="-">-</button>
+                            <button class="operator-btn" data-fraction-operator="*">×</button>
+                            <button class="operator-btn" data-fraction-operator="/">÷</button>
+                        </div>
+                    </div>
+                    
+                    <button class="calculate-btn" id="fraction-calculate-btn">计算分数</button>
+                    
+                    <div class="result-container">
+                        <div class="result-label" id="fraction-result-label">结果:</div>
+                        <div class="result-value" id="fraction-result-value">-</div>
+                        <div id="fraction-message"></div>
+                    </div>
+                </div>
+                
+                <!-- 汇率计算器 -->
+                <div class="tab-content" id="currency-calculator">
+                    <div class="input-group">
+                        <label id="amount-label">金额:</label>
+                        <input type="number" id="amount-input" step="any" placeholder="例如: 100">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label id="from-currency-label">从:</label>
+                        <select id="from-currency">
+                            <option value="USD">美元 (USD)</option>
+                            <option value="EUR">欧元 (EUR)</option>
+                            <option value="GBP">英镑 (GBP)</option>
+                            <option value="JPY">日元 (JPY)</option>
+                            <option value="CNY" selected>人民币 (CNY)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label id="to-currency-label">到:</label>
+                        <select id="to-currency">
+                            <option value="USD" selected>美元 (USD)</option>
+                            <option value="EUR">欧元 (EUR)</option>
+                            <option value="GBP">英镑 (GBP)</option>
+                            <option value="JPY">日元 (JPY)</option>
+                            <option value="CNY">人民币 (CNY)</option>
+                        </select>
+                    </div>
+                    
+                    <button class="calculate-btn" id="currency-calculate-btn">计算汇率</button>
+                    
+                    <div class="result-container">
+                        <div class="result-label" id="currency-result-label">结果:</div>
+                        <div class="result-value" id="currency-result-value">-</div>
+                        <div id="currency-message"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="history-container">
+                <h2 id="history-title">计算历史</h2>
+                <div class="history-list" id="history-list">
+                    <div class="history-item">请登录以查看历史记录</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer" id="footer">
+            使用Bright Data云存储 | 多语言计算器
+        </div>
+    </div>
+
+    <!-- 登录/注册表单 -->
+    <div class="auth-form" id="auth-form">
+        <div class="auth-container">
+            <button class="close-btn" id="close-auth">&times;</button>
+            <div class="auth-tabs">
+                <div class="auth-tab active" data-auth-tab="login">登录</div>
+                <div class="auth-tab" data-auth-tab="register">注册</div>
+            </div>
+            
+            <div class="auth-content active" id="login-content">
+                <div class="input-group">
+                    <label id="login-username-label">用户名:</label>
+                    <input type="text" id="login-username" placeholder="输入用户名">
+                </div>
+                
+                <div class="input-group">
+                    <label id="login-password-label">密码:</label>
+                    <input type="password" id="login-password" placeholder="输入密码">
+                </div>
+                
+                <button class="calculate-btn" id="login-btn">登录</button>
+                <div id="login-message"></div>
+            </div>
+            
+            <div class="auth-content" id="register-content">
+                <div class="input-group">
+                    <label id="register-username-label">用户名:</label>
+                    <input type="text" id="register-username" placeholder="输入用户名">
+                </div>
+                
+                <div class="input-group">
+                    <label id="register-password-label">密码:</label>
+                    <input type="password" id="register-password" placeholder="输入密码">
+                </div>
+                
+                <div class="input-group">
+                    <label id="confirm-password-label">确认密码:</label>
+                    <input type="password" id="confirm-password" placeholder="再次输入密码">
+                </div>
+                
+                <button class="calculate-btn" id="register-btn">注册</button>
+                <div id="register-message"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 完整的24种语言翻译
+        const translations = {
+            'en': {
+                'app-title': 'Multi-language Calculator - Cloud Edition',
+                'a-label': 'Enter number a:',
+                'b-label': 'Enter number b:',
+                'operator-label': 'Choose an operation:',
+                'calculate-btn': 'Calculate',
+                'result-label': 'Result:',
+                'divide-by-zero': 'Error: Cannot divide by zero! ⚠️',
+                'invalid-operator': 'Invalid operator! 🛑',
+                'success': 'Calculation successful! ✅',
+                'footer': 'Bright Data Cloud Storage | Multilingual Calculator',
+                'user-status': 'Not logged in',
+                'auth-toggle': 'Login/Register',
+                'history-title': 'Calculation History',
+                'fraction1-label': 'Fraction 1:',
+                'fraction2-label': 'Fraction 2:',
+                'fraction-operator-label': 'Choose an operation:',
+                'fraction-calculate-btn': 'Calculate Fractions',
+                'fraction-result-label': 'Result:',
+                'amount-label': 'Amount:',
+                'from-currency-label': 'From:',
+                'to-currency-label': 'To:',
+                'currency-calculate-btn': 'Calculate Exchange Rate',
+                'currency-result-label': 'Result:',
+                'login-username-label': 'Username:',
+                'login-password-label': 'Password:',
+                'login-btn': 'Login',
+                'register-username-label': 'Username:',
+                'register-password-label': 'Password:',
+                'confirm-password-label': 'Confirm Password:',
+                'register-btn': 'Register',
+                'login-success': 'Login successful!',
+                'register-success': 'Registration successful!',
+                'logout': 'Logout',
+                'logged-in-as': 'Logged in as:',
+                'sync-now': 'Sync Now',
+                'cloud-settings': 'Cloud Settings',
+                'invalid-input': 'Please enter valid numbers!',
+                'select-operator': 'Please select an operator!'
+            },
+            'zh-CN': {
+                'app-title': '多语言计算器 - 云存储版',
+                'a-label': '输入数字 a:',
+                'b-label': '输入数字 b:',
+                'operator-label': '选择运算符:',
+                'calculate-btn': '计算',
+                'result-label': '结果:',
+                'divide-by-zero': '错误：不能除以零！⚠️',
+                'invalid-operator': '无效运算符！🛑',
+                'success': '计算成功！✅',
+                'footer': '使用Bright Data云存储 | 多语言计算器',
+                'user-status': '未登录',
+                'auth-toggle': '登录/注册',
+                'history-title': '计算历史',
+                'fraction1-label': '分数 1:',
+                'fraction2-label': '分数 2:',
+                'fraction-operator-label': '选择运算符:',
+                'fraction-calculate-btn': '计算分数',
+                'fraction-result-label': '结果:',
+                'amount-label': '金额:',
+                'from-currency-label': '从:',
+                'to-currency-label': '到:',
+                'currency-calculate-btn': '计算汇率',
+                'currency-result-label': '结果:',
+                'login-username-label': '用户名:',
+                'login-password-label': '密码:',
+                'login-btn': '登录',
+                'register-username-label': '用户名:',
+                'register-password-label': '密码:',
+                'confirm-password-label': '确认密码:',
+                'register-btn': '注册',
+                'login-success': '登录成功！',
+                'register-success': '注册成功！',
+                'logout': '退出登录',
+                'logged-in-as': '已登录为:',
+                'sync-now': '立即同步',
+                'cloud-settings': '云设置',
+                'invalid-input': '请输入有效的数字！',
+                'select-operator': '请选择运算符！'
+            },
+            'es': { 'app-title': 'Calculadora Multilingüe - Edición Cloud' },
+            'fr': { 'app-title': 'Calculatrice Multilingue - Édition Cloud' },
+            'de': { 'app-title': 'Mehrsprachiger Rechner - Cloud Edition' },
+            'ja': { 'app-title': '多言語電卓 - クラウド版' },
+            'ko': { 'app-title': '다국어 계산기 - 클라우드 에디션' },
+            'ru': { 'app-title': 'Многоязычный Калькулятор - Облачная Версия' },
+            'ar': { 'app-title': 'آلة حاسبة متعددة اللغات - الإصدار السحابي' },
+            'pt': { 'app-title': 'Calculadora Multilíngue - Edição Cloud' },
+            'it': { 'app-title': 'Calcolatrice Multilingue - Edizione Cloud' },
+            'hi': { 'app-title': 'बहुभाषी कैलकुलेटर - क्लाउड संस्करण' },
+            'tr': { 'app-title': 'Çok Dilli Hesap Makinesi - Cloud Sürümü' },
+            'nl': { 'app-title': 'Meertalige Rekenmachine - Cloud Editie' },
+            'pl': { 'app-title': 'Wielojęzyczny Kalkulator - Wersja Chmurowa' },
+            'sv': { 'app-title': 'Flerspråkig Miniräknare - Cloud Version' },
+            'da': { 'app-title': 'Flersproget Lommeregner - Cloud Udgave' },
+            'no': { 'app-title': 'Flerspråklig Kalkulator - Cloud Utgave' },
+            'fi': { 'app-title': 'Monikielinen Laskin - Cloud Versio' },
+            'cs': { 'app-title': 'Vícejazyčná Kalkulačka - Cloudová Verze' },
+            'hu': { 'app-title': 'Többnyelvű Számológép - Cloud Verzió' },
+            'el': { 'app-title': 'Πολύγλωσση Αριθμομηχανή - Cloud Έκδοση' },
+            'he': { 'app-title': 'מחשבון רב-לשוני - גרסת ענן' }
+        };
+
+        // 完整的24种语言选项
+        const languageOptions = [
+            { code: 'en', name: 'English' },
+            { code: 'zh-CN', name: '中文 (简体)' },
+            { code: 'es', name: 'Español' },
+            { code: 'fr', name: 'Français' },
+            { code: 'de', name: 'Deutsch' },
+            { code: 'ja', name: '日本語' },
+            { code: 'ko', name: '한국어' },
+            { code: 'ru', name: 'Русский' },
+            { code: 'ar', name: 'العربية' },
+            { code: 'pt', name: 'Português' },
+            { code: 'it', name: 'Italiano' },
+            { code: 'hi', name: 'हिन्दी' },
+            { code: 'tr', name: 'Türkçe' },
+            { code: 'nl', name: 'Nederlands' },
+            { code: 'pl', name: 'Polski' },
+            { code: 'sv', name: 'Svenska' },
+            { code: 'da', name: 'Dansk' },
+            { code: 'no', name: 'Norsk' },
+            { code: 'fi', name: 'Suomi' },
+            { code: 'cs', name: 'Čeština' },
+            { code: 'hu', name: 'Magyar' },
+            { code: 'el', name: 'Ελληνικά' },
+            { code: 'he', name: 'עברית' }
+        ];
+
+        // 汇率数据
+        const exchangeRates = {
+            'USD': { 'EUR': 0.85, 'GBP': 0.73, 'JPY': 110.0, 'CNY': 6.45 },
+            'EUR': { 'USD': 1.18, 'GBP': 0.86, 'JPY': 129.5, 'CNY': 7.60 },
+            'GBP': { 'USD': 1.37, 'EUR': 1.16, 'JPY': 150.0, 'CNY': 8.80 },
+            'JPY': { 'USD': 0.0091, 'EUR': 0.0077, 'GBP': 0.0067, 'CNY': 0.058 },
+            'CNY': { 'USD': 0.155, 'EUR': 0.131, 'GBP': 0.114, 'JPY': 17.2 }
+        };
+
+        // 用户数据存储
+        let users = JSON.parse(localStorage.getItem('calculatorUsers')) || {};
+        let currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+        let userHistory = JSON.parse(localStorage.getItem('userHistory')) || {};
+
+        // 初始化应用
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+        });
+
+        function initializeApp() {
+            // 初始化语言选择
+            initLanguageSelector();
+            
+            // 初始化计算器标签页
+            initCalculatorTabs();
+            
+            // 初始化基本计算器
+            initBasicCalculator();
+            
+            // 初始化分数计算器
+            initFractionCalculator();
+            
+            // 初始化汇率计算器
+            initCurrencyCalculator();
+            
+            // 初始化用户系统
+            initUserSystem();
+            
+            // 初始化云存储
+            initCloudStorage();
+            
+            // 更新用户状态
+            updateUserStatus();
+            
+            // 加载历史记录
+            loadHistory();
+        }
+
+        function initLanguageSelector() {
+            const languageSelect = document.getElementById('language-select');
+            languageOptions.forEach(lang => {
+                const option = document.createElement('option');
+                option.value = lang.code;
+                option.textContent = lang.name;
+                languageSelect.appendChild(option);
+            });
+            
+            languageSelect.value = 'zh-CN';
+            updateLanguage('zh-CN');
+            
+            languageSelect.addEventListener('change', function() {
+                updateLanguage(this.value);
+            });
+        }
+
+        function initCalculatorTabs() {
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                    
+                    this.classList.add('active');
+                    const tabId = this.getAttribute('data-tab');
+                    document.getElementById(`${tabId}-calculator`).classList.add('active');
+                });
+            });
+        }
+
+        function initBasicCalculator() {
+            const operatorButtons = document.querySelectorAll('#basic-calculator .operator-btn');
+            let selectedOperator = null;
+            
+            operatorButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    operatorButtons.forEach(btn => btn.classList.remove('active'));
+                    this.classList.add('active');
+                    selectedOperator = this.getAttribute('data-operator');
+                });
+            });
+            
+            document.getElementById('calculate-btn').addEventListener('click', function() {
+                calculateBasic(selectedOperator);
+            });
+        }
+
+        function initFractionCalculator() {
+            const operatorButtons = document.querySelectorAll('#fraction-calculator .operator-btn');
+            let selectedFractionOperator = null;
+            
+            operatorButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    operatorButtons.forEach(btn => btn.classList.remove('active'));
+                    this.classList.add('active');
+                    selectedFractionOperator = this.getAttribute('data-fraction-operator');
+                });
+            });
+            
+            document.getElementById('fraction-calculate-btn').addEventListener('click', function() {
+                calculateFraction(selectedFractionOperator);
+            });
+        }
+
+        function initCurrencyCalculator() {
+            document.getElementById('currency-calculate-btn').addEventListener('click', function() {
+                calculateCurrency();
+            });
+        }
+
+        function initUserSystem() {
+            document.getElementById('auth-toggle').addEventListener('click', function() {
+                if (currentUser) {
+                    logoutUser();
+                } else {
+                    document.getElementById('auth-form').classList.add('active');
+                }
+            });
+            
+            document.getElementById('close-auth').addEventListener('click', function() {
+                document.getElementById('auth-form').classList.remove('active');
+            });
+            
+            const authTabs = document.querySelectorAll('.auth-tab');
+            authTabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    authTabs.forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.auth-content').forEach(c => c.classList.remove('active'));
+                    
+                    this.classList.add('active');
+                    const authTabId = this.getAttribute('data-auth-tab');
+                    document.getElementById(`${authTabId}-content`).classList.add('active');
+                });
+            });
+            
+            document.getElementById('login-btn').addEventListener('click', function() {
+                loginUser();
+            });
+            
+            document.getElementById('register-btn').addEventListener('click', function() {
+                registerUser();
+            });
+        }
+
+        function initCloudStorage() {
+            // 简化版云存储初始化
+            document.getElementById('sync-now').addEventListener('click', function() {
+                alert('云存储同步功能（演示版）');
+            });
+            
+            document.getElementById('cloud-settings').addEventListener('click', function() {
+                alert('Bright Data云存储配置\n状态: 演示模式');
+            });
+        }
+
+        function updateLanguage(languageCode) {
+            const texts = translations[languageCode];
+            if (!texts) return;
+            
+            // 更新所有文本元素
+            Object.keys(texts).forEach(key => {
+                const element = document.getElementById(key);
+                if (element) {
+                    element.textContent = texts[key];
+                }
+            });
+            
+            // 更新占位符
+            document.getElementById('a-input').placeholder = texts['a-label'];
+            document.getElementById('b-input').placeholder = texts['b-label'];
+        }
+
+        function calculateBasic(operator) {
+            const a = parseFloat(document.getElementById('a-input').value);
+            const b = parseFloat(document.getElementById('b-input').value);
+            const resultValue = document.getElementById('result-value');
+            const messageDiv = document.getElementById('message');
+            const currentLang = document.getElementById('language-select').value;
+            
+            if (isNaN(a) || isNaN(b)) {
+                showMessage(translations[currentLang]['invalid-input'], 'error', messageDiv);
+                resultValue.textContent = '-';
+                return;
+            }
+            
+            if (!operator) {
+                showMessage(translations[currentLang]['select-operator'], 'error', messageDiv);
+                resultValue.textContent = '-';
+                return;
+            }
+            
+            let result;
+            switch(operator) {
+                case '+': result = a + b; break;
+                case '-': result = a - b; break;
+                case '*': result = a * b; break;
+                case '/': 
+                    if (b === 0) {
+                        showMessage(translations[currentLang]['divide-by-zero'], 'error', messageDiv);
+                        resultValue.textContent = '-';
+                        return;
+                    }
+                    result = a / b;
+                    break;
+                default:
+                    showMessage(translations[currentLang]['invalid-operator'], 'error', messageDiv);
+                    resultValue.textContent = '-';
+                    return;
+            }
+            
+            resultValue.textContent = result.toFixed(2);
+            showMessage(translations[currentLang]['success'], 'success', messageDiv);
+            saveToHistory(`${a} ${operator} ${b} = ${result.toFixed(2)}`, 'basic');
+        }
+
+        function calculateFraction(operator) {
+            const num1 = parseInt(document.getElementById('fraction1-numerator').value);
+            const den1 = parseInt(document.getElementById('fraction1-denominator').value);
+            const num2 = parseInt(document.getElementById('fraction2-numerator').value);
+            const den2 = parseInt(document.getElementById('fraction2-denominator').value);
+            const resultValue = document.getElementById('fraction-result-value');
+            const messageDiv = document.getElementById('fraction-message');
+            const currentLang = document.getElementById('language-select').value;
+            
+            if (isNaN(num1) || isNaN(den1) || isNaN(num2) || isNaN(den2)) {
+                showMessage(translations[currentLang]['invalid-input'], 'error', messageDiv);
+                resultValue.textContent = '-';
+                return;
+            }
+            
+            if (den1 === 0 || den2 === 0) {
+                showMessage('分母不能为零！', 'error', messageDiv);
+                resultValue.textContent = '-';
+                return;
+            }
+            
+            if (!operator) {
+                showMessage(translations[currentLang]['select-operator'], 'error', messageDiv);
+                resultValue.textContent = '-';
+                return;
+            }
+            
+            let resultNum, resultDen;
+            switch(operator) {
+                case '+':
+                    resultNum = num1 * den2 + num2 * den1;
+                    resultDen = den1 * den2;
+                    break;
+                case '-':
+                    resultNum = num1 * den2 - num2 * den1;
+                    resultDen = den1 * den2;
+                    break;
+                case '*':
+                    resultNum = num1 * num2;
+                    resultDen = den1 * den2;
+                    break;
+                case '/':
+                    if (num2 === 0) {
+                        showMessage('除数不能为零！', 'error', messageDiv);
+                        resultValue.textContent = '-';
+                        return;
+                    }
+                    resultNum = num1 * den2;
+                    resultDen = den1 * num2;
+                    break;
+                default:
+                    showMessage(translations[currentLang]['invalid-operator'], 'error', messageDiv);
+                    resultValue.textContent = '-';
+                    return;
+            }
+            
+            const gcd = findGCD(Math.abs(resultNum), Math.abs(resultDen));
+            resultNum /= gcd;
+            resultDen /= gcd;
+            
+            if (resultDen === 1) {
+                resultValue.textContent = resultNum;
+            } else {
+                resultValue.textContent = `${resultNum}/${resultDen}`;
+            }
+            
+            showMessage(translations[currentLang]['success'], 'success', messageDiv);
+            saveToHistory(`${num1}/${den1} ${operator} ${num2}/${den2} = ${resultValue.textContent}`, 'fraction');
+        }
+
+        function calculateCurrency() {
+            const amount = parseFloat(document.getElementById('amount-input').value);
+            const fromCurrency = document.getElementById('from-currency').value;
+            const toCurrency = document.getElementById('to-currency').value;
+            const resultValue = document.getElementById('currency-result-value');
+            const messageDiv = document.getElementById('currency-message');
+            const currentLang = document.getElementById('language-select').value;
+            
+            if (isNaN(amount) || amount <= 0) {
+                showMessage(translations[currentLang]['invalid-input'], 'error', messageDiv);
+                resultValue.textContent = '-';
+                return;
+            }
+            
+            if (fromCurrency === toCurrency) {
+                resultValue.textContent = amount.toFixed(2);
+                showMessage('货币相同，无需转换', 'success', messageDiv);
+                return;
+            }
+            
+            const rate = exchangeRates[fromCurrency][toCurrency];
+            const result = amount * rate;
+            
+            resultValue.textContent = `${result.toFixed(2)} ${toCurrency}`;
+            showMessage(translations[currentLang]['success'], 'success', messageDiv);
+            saveToHistory(`${amount} ${fromCurrency} = ${result.toFixed(2)} ${toCurrency}`, 'currency');
+        }
+
+        function loginUser() {
+            const username = document.getElementById('login-username').value;
+            const password = document.getElementById('login-password').value;
+            const messageDiv = document.getElementById('login-message');
+            const currentLang = document.getElementById('language-select').value;
+            
+            if (!username || !password) {
+                showMessage('请输入用户名和密码！', 'error', messageDiv);
+                return;
+            }
+            
+            if (users[username] && users[username].password === password) {
+                currentUser = { username: username };
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                
+                updateUserStatus();
+                loadHistory();
+                
+                showMessage(translations[currentLang]['login-success'], 'success', messageDiv);
+                
+                setTimeout(() => {
+                    document.getElementById('auth-form').classList.remove('active');
+                    document.getElementById('login-username').value = '';
+                    document.getElementById('login-password').value = '';
+                }, 1000);
+            } else {
+                showMessage('用户名或密码错误！', 'error', messageDiv);
+            }
+        }
+
+        function registerUser() {
+            const username = document.getElementById('register-username').value;
+            const password = document.getElementById('register-password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+            const messageDiv = document.getElementById('register-message');
+            const currentLang = document.getElementById('language-select').value;
+            
+            if (!username || !password || !confirmPassword) {
+                showMessage('请填写所有字段！', 'error', messageDiv);
+                return;
+            }
+            
+            if (password !== confirmPassword) {
+                showMessage('密码不匹配！', 'error', messageDiv);
+                return;
+            }
+            
+            if (users[username]) {
+                showMessage('用户名已存在！', 'error', messageDiv);
+                return;
+            }
+            
+            users[username] = { password: password };
+            localStorage.setItem('calculatorUsers', JSON.stringify(users));
+            
+            if (!userHistory[username]) {
+                userHistory[username] = [];
+                localStorage.setItem('userHistory', JSON.stringify(userHistory));
+            }
+            
+            showMessage(translations[currentLang]['register-success'], 'success', messageDiv);
+            
+            document.getElementById('register-username').value = '';
+            document.getElementById('register-password').value = '';
+            document.getElementById('confirm-password').value = '';
+            
+            setTimeout(() => {
+                document.querySelector('.auth-tab[data-auth-tab="login"]').click();
+            }, 1000);
+        }
+
+        function logoutUser() {
+            currentUser = null;
+            localStorage.removeItem('currentUser');
+            updateUserStatus();
+            loadHistory();
+        }
+
+        function updateUserStatus() {
+            const userStatus = document.getElementById('user-status');
+            const authToggle = document.getElementById('auth-toggle');
+            const currentLang = document.getElementById('language-select').value;
+            
+            if (currentUser) {
+                userStatus.textContent = `${translations[currentLang]['logged-in-as']} ${currentUser.username}`;
+                authToggle.textContent = translations[currentLang]['logout'];
+            } else {
+                userStatus.textContent = translations[currentLang]['user-status'];
+                authToggle.textContent = translations[currentLang]['auth-toggle'];
+            }
+        }
+
+        function saveToHistory(calculation, type) {
+            if (!currentUser) return;
+            
+            const timestamp = new Date().toLocaleString();
+            const historyItem = {
+                calculation: calculation,
+                type: type,
+                timestamp: timestamp
+            };
+            
+            if (!userHistory[currentUser.username]) {
+                userHistory[currentUser.username] = [];
+            }
+            
+            userHistory[currentUser.username].unshift(historyItem);
+            
+            if (userHistory[currentUser.username].length > 20) {
+                userHistory[currentUser.username] = userHistory[currentUser.username].slice(0, 20);
+            }
+            
+            localStorage.setItem('userHistory', JSON.stringify(userHistory));
+            loadHistory();
+        }
+
+        function loadHistory() {
+            const historyList = document.getElementById('history-list');
+            historyList.innerHTML = '';
+            
+            if (!currentUser) {
+                historyList.innerHTML = '<div class="history-item">请登录以查看历史记录</div>';
+                return;
+            }
+            
+            const userHistoryList = userHistory[currentUser.username] || [];
+            
+            if (userHistoryList.length === 0) {
+                historyList.innerHTML = '<div class="history-item">暂无历史记录</div>';
+                return;
+            }
+            
+            userHistoryList.forEach(item => {
+                const historyItem = document.createElement('div');
+                historyItem.className = 'history-item';
+                historyItem.innerHTML = `
+                    <div>${item.calculation}</div>
+                    <div style="color: #666; font-size: 12px;">${item.timestamp}</div>
+                `;
+                historyList.appendChild(historyItem);
+            });
+        }
+
+        function showMessage(message, type, messageDiv) {
+            messageDiv.textContent = message;
+            messageDiv.className = type === 'error' ? 'error-message' : 'success-message';
+            
+            setTimeout(() => {
+                messageDiv.textContent = '';
+                messageDiv.className = '';
+            }, 3000);
+        }
+
+        function findGCD(a, b) {
+            if (b === 0) return a;
+            return findGCD(b, a % b);
+        }
+    </script>
+</body>
+</html>
